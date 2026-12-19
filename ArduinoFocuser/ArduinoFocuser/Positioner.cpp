@@ -3,6 +3,14 @@
 // 
 
 #include "Positioner.h"
+#include <util/atomic.h>
+
+// `change` is a 32-bit long that the encoder interrupt handlers increment
+// (ISR context) while the main loop reads and clears it. On AVR, a long is
+// read/written as four separate bytes, so every access that could interleave
+// with an ISR increment must be wrapped in an atomic block.
+// ATOMIC_RESTORESTATE restores the previous interrupt-enable state, which is
+// correct from both contexts (inside an ISR, I-bit stays cleared).
 
 Positioner::Positioner()
 {
@@ -37,7 +45,21 @@ void Positioner::increment(long _change)
 
 long Positioner::getChange()
 {
-	return change;
+	long value;
+	ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
+		value = change;
+	}
+	return value;
+}
+
+long Positioner::takeChange()
+{
+	long value;
+	ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
+		value = change;
+		change = 0;
+	}
+	return value;
 }
 
 void Positioner::setLimitThreshold(long _limitThreshold)
@@ -71,15 +93,21 @@ double Positioner::getStepSize()
 }
 
 void Positioner::setChange(long _change){
-  change=_change;
+	ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
+		change = _change;
+	}
 }
 
 void Positioner::halt() {
-	change = 0;
+	ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
+		change = 0;
+	}
 }
 
 void Positioner::addChange(long _change) {
-	change += _change;
+	ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
+		change += _change;
+	}
 //	if (position + change < lowLimit) {
 //		change = lowLimit - position;
 //	} else if (position + change > highLimit) {

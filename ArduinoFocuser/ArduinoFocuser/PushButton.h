@@ -18,7 +18,10 @@ public:
 private:
 	short buttonPin = 0, LEDPin = 0;
 	bool pushed = false, held=false, lit=false, blink=false;
-	long lastButtonPushTime = 0;
+	volatile long lastButtonPushTime = 0;
+	// Non-blocking debounce state (touched from both ISR and main-loop context):
+	volatile int lastRawReading = LOW;          // last raw pin level seen
+	volatile unsigned long lastDebounceTime = 0; // millis() timestamp of last level change
 	int heldThreshold = 1 * 1000; // 2 Seconds
 	uint8_t debounceTime = 30; // 50 milliseconds
 	uint8_t defaultBrightness = 128;

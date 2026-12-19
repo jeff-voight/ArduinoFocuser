@@ -320,7 +320,11 @@ namespace ASCOM.VoightFocuser
         public void Halt()
         {
             tl.LogMessage("HALT!", true.ToString());
-            objSerial.Transmit("HALT#\n");
+            // No trailing newline here: every other command is framed as
+            // "<CMD>#" and the firmware reads with readStringUntil('#'). A
+            // stray '\n' stays in the Arduino's RX buffer and gets prepended
+            // to the next command, which then fails to parse.
+            objSerial.Transmit("HALT#");
             String s = objSerial.ReceiveTerminated("#");
             tl.LogMessage("Received message", s);
             s=s.Replace("#", "");

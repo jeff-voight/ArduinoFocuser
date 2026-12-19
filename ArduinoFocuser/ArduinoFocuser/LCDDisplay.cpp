@@ -10,7 +10,7 @@ LCDDisplay::LCDDisplay()
 
 LCDDisplay::LCDDisplay(Positioner* _positioner, TemperatureSensor _temperatureSensor)
 {
-  lcd.begin();
+  lcd.begin(width, height);
 	lcd.clear();
 	//lcd.noBacklight();
 

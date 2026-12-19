@@ -59,10 +59,15 @@ void setup() {
   stepperMotor = StepperMotor(rstPin, stepPin, dirPin, stepSizePin, &encoderPositioner);
 }
 
+// Minimum interval between LCD refreshes. LCDDisplay::refresh() reads the
+// DHT11, and the datasheet requires >= 1s between readings, so the LCD is
+// refreshed on a real-time interval rather than an (overflow-prone) iteration
+// counter. 1100ms keeps a small margin over the DHT11's 1s minimum.
+#define LCD_REFRESH_INTERVAL_MS 1100
+
 // the loop function runs over and over again until power down or reset
 void loop() {
-  int8_t suppressTempCounter=0;
-  int8_t suppressLCDCounter=0;
+  static unsigned long lastLCDRefresh = 0;
   String cmdString, cmd, param;
 
   if (Serial.available() > 0) {
@@ -105,9 +110,9 @@ void loop() {
 
   encoderPositioner.refresh();
 
-  if(suppressLCDCounter--<=0){
+  if((unsigned long)(millis() - lastLCDRefresh) >= LCD_REFRESH_INTERVAL_MS){
+    lastLCDRefresh = millis();
     lcd.refresh();
-    suppressLCDCounter=255;
   }
 
   stepperMotor.refresh();

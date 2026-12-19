@@ -31,13 +31,16 @@ StepperMotor::~StepperMotor()
 
 void StepperMotor::refresh()
 {
-	change = positioner->getChange();
-  long currentPosition = stepper.currentPosition()+change;
+	// takeChange() reads and clears the pending change atomically. Using a
+	// getChange()/setChange(0) pair here would drop encoder ticks that arrive
+	// between the two calls (the ISR increments change while the main loop
+	// runs, and setChange(0) would clobber them).
+	change = positioner->takeChange();
+  	long currentPosition = stepper.currentPosition()+change;
 	if (change != 0) {
 		stepper.runToNewPosition(currentPosition);
 	}
-  positioner->setChange(0);
-  positioner->setPosition(currentPosition);
+  	positioner->setPosition(currentPosition);
 }
 
 bool StepperMotor::isMoving()
